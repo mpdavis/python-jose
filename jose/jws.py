@@ -10,7 +10,7 @@ from jose import jwk
 from jose.backends.base import Key
 from jose.constants import ALGORITHMS
 from jose.exceptions import JWSError, JWSSignatureError
-from jose.utils import base64url_decode, base64url_encode
+from jose.utils import base64url_decode, base64url_decode_canonical, base64url_encode
 
 
 def sign(payload, key, headers=None, algorithm=ALGORITHMS.HS256):
@@ -199,7 +199,10 @@ def _load(jwt):
         raise JWSError("Invalid payload padding")
 
     try:
-        signature = base64url_decode(crypto_segment)
+        # The signing input is covered by the signature, but the signature
+        # segment itself is not, so require its canonical encoding to keep a
+        # signature from having more than one valid serialization.
+        signature = base64url_decode_canonical(crypto_segment)
     except (TypeError, binascii.Error):
         raise JWSError("Invalid crypto padding")
 

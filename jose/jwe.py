@@ -8,7 +8,7 @@ from . import jwk
 from .backends import get_random_bytes
 from .constants import ALGORITHMS, JWE_SIZE_LIMIT, ZIPS
 from .exceptions import JWEError, JWEParseError
-from .utils import base64url_decode, base64url_encode, ensure_binary
+from .utils import base64url_decode, base64url_decode_canonical, base64url_encode, ensure_binary
 
 
 def encrypt(plaintext, key, encryption=ALGORITHMS.A256GCM, algorithm=ALGORITHMS.DIR, zip=None, cty=None, kid=None):
@@ -311,23 +311,27 @@ def _jwe_compact_deserialize(jwe_bytes):
     if not isinstance(header, Mapping):
         raise JWEParseError("Invalid header string: must be a json object")
 
+    # The protected header is authenticated as the received segment by way of
+    # the AAD, the four segments below are authenticated as decoded octets, so
+    # require their canonical encoding to keep a JWE from having more than one
+    # valid serialization.
     try:
-        encrypted_key = base64url_decode(encrypted_key_segment)
+        encrypted_key = base64url_decode_canonical(encrypted_key_segment)
     except (TypeError, binascii.Error):
         raise JWEParseError("Invalid encrypted key")
 
     try:
-        iv = base64url_decode(iv_segment)
+        iv = base64url_decode_canonical(iv_segment)
     except (TypeError, binascii.Error):
         raise JWEParseError("Invalid IV")
 
     try:
-        ciphertext = base64url_decode(cipher_text_segment)
+        ciphertext = base64url_decode_canonical(cipher_text_segment)
     except (TypeError, binascii.Error):
         raise JWEParseError("Invalid cyphertext")
 
     try:
-        auth_tag = base64url_decode(auth_tag_segment)
+        auth_tag = base64url_decode_canonical(auth_tag_segment)
     except (TypeError, binascii.Error):
         raise JWEParseError("Invalid auth tag")
 
