@@ -125,6 +125,22 @@ class TestHMAC:
         with pytest.raises(JWSError):
             jws.sign(payload, "secret", algorithm="SOMETHING")
 
+    @pytest.mark.parametrize(
+        "crit_headers",
+        [
+            pytest.param({"crit": ["example.com/ext"], "example.com/ext": True}, id="unknown extension"),
+            pytest.param({"crit": ["example.com/ext"]}, id="name missing from the header"),
+            pytest.param({"crit": ["alg"]}, id="name defined by RFC 7515"),
+            pytest.param({"crit": []}, id="empty list"),
+            pytest.param({"crit": "example.com/ext"}, id="not a list"),
+            pytest.param({"crit": [1]}, id="not a list of names"),
+        ],
+    )
+    def test_crit_header(self, payload, crit_headers):
+        token = jws.sign(payload, "secret", headers=crit_headers, algorithm=ALGORITHMS.HS256)
+        with pytest.raises(JWSError, match="critical"):
+            jws.verify(token, "secret", ALGORITHMS.HS256)
+
     def test_add_headers(self, payload):
         additional_headers = {"test": "header"}
 

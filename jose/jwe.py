@@ -8,7 +8,7 @@ from . import jwk
 from .backends import get_random_bytes
 from .constants import ALGORITHMS, JWE_SIZE_LIMIT, ZIPS
 from .exceptions import JWEError, JWEParseError
-from .utils import base64url_decode, base64url_encode, ensure_binary
+from .utils import base64url_decode, base64url_encode, ensure_binary, unsupported_critical_headers
 
 
 def encrypt(plaintext, key, encryption=ALGORITHMS.A256GCM, algorithm=ALGORITHMS.DIR, zip=None, cty=None, kid=None):
@@ -103,6 +103,10 @@ def decrypt(jwe_str, key):
 
     except KeyError:
         raise JWEParseError("alg and enc headers are required!")
+
+    unsupported = unsupported_critical_headers(header)
+    if unsupported:
+        raise JWEError(f"Unsupported critical headers: {', '.join(unsupported)}")
 
     # Verify that the JWE uses a key known to the recipient.
     key = jwk.construct(key, alg)

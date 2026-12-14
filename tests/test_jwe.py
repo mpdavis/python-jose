@@ -7,7 +7,7 @@ from jose import jwe
 from jose.constants import ALGORITHMS, ZIPS
 from jose.exceptions import JWEError, JWEParseError
 from jose.jwk import AESKey, RSAKey
-from jose.utils import base64url_decode
+from jose.utils import base64url_decode, base64url_encode
 
 backends = []
 try:
@@ -335,6 +335,14 @@ class TestDecrypt:
         key = OCT_256_BIT_KEY
         actual = jwe.decrypt(jwe_package, key)
         assert actual == b"Live long and prosper."
+
+    def test_crit_header(self):
+        header = {"alg": "dir", "enc": "A128GCM", "crit": ["example.com/ext"], "example.com/ext": True}
+        encoded_header = base64url_encode(json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+        # The rest of the JWE is never reached, so it does not have to decrypt.
+        jwe_str = b".".join([encoded_header, b"", base64url_encode(b"iv" * 6), b"Y2lwaGVy", b"dGFn"])
+        with pytest.raises(JWEError, match="critical"):
+            jwe.decrypt(jwe_str, OCT_128_BIT_KEY)
 
     def test_invalid_jwe_is_parse_error(self):
         with pytest.raises(JWEParseError):

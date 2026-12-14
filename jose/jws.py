@@ -10,7 +10,7 @@ from jose import jwk
 from jose.backends.base import Key
 from jose.constants import ALGORITHMS
 from jose.exceptions import JWSError, JWSSignatureError
-from jose.utils import base64url_decode, base64url_encode
+from jose.utils import base64url_decode, base64url_encode, unsupported_critical_headers
 
 
 def sign(payload, key, headers=None, algorithm=ALGORITHMS.HS256):
@@ -257,6 +257,10 @@ def _verify_signature(signing_input, header, signature, key="", algorithms=None)
 
     if algorithms is not None and alg not in algorithms:
         raise JWSError("The specified alg value is not allowed")
+
+    unsupported = unsupported_critical_headers(header)
+    if unsupported:
+        raise JWSError("Unsupported critical headers: %s" % ", ".join(unsupported))
 
     keys = _get_keys(key)
     try:

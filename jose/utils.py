@@ -88,6 +88,35 @@ def base64url_encode(input):
     return base64.urlsafe_b64encode(input).replace(b"=", b"")
 
 
+def unsupported_critical_headers(header):
+    """Helper method to list the critical headers that cannot be processed.
+
+    RFC 7515 section 4.1.11 and RFC 7516 section 4.1.13 define "crit" as a
+    non-empty array naming header parameters that appear in the same header,
+    that those specifications do not define themselves, and that the recipient
+    understands and processes. No extension header parameter is implemented
+    here, so every name a well formed "crit" carries is one that cannot be
+    processed, and a "crit" that is not an array of names cannot be processed
+    either.
+
+    Args:
+        header (Mapping): A decoded JOSE header.
+
+    Returns:
+        list: The names that require the header to be rejected, empty if the
+            header carries no "crit" parameter.
+    """
+    if "crit" not in header:
+        return []
+
+    crit = header["crit"]
+
+    if isinstance(crit, list) and crit and all(isinstance(name, str) for name in crit):
+        return list(crit)
+
+    return ["crit"]
+
+
 def timedelta_total_seconds(delta):
     """Helper method to determine the total number of seconds
     from a timedelta.
