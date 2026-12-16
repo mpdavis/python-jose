@@ -425,6 +425,7 @@ class CryptographyAESKey(Key):
     }
 
     IV_BYTE_LENGTH_MODE_MAP = {"CBC": algorithms.AES.block_size // 8, "GCM": 96 // 8}
+    GCM_TAG_BYTE_LENGTH = 128 // 8
 
     def __init__(self, key, algorithm):
         if algorithm not in ALGORITHMS.AES:
@@ -483,6 +484,8 @@ class CryptographyAESKey(Key):
             if mode.name == "GCM":
                 if tag is None:
                     raise ValueError("tag cannot be None")
+                if len(tag) != self.GCM_TAG_BYTE_LENGTH:
+                    raise JWEError("Invalid JWE Auth Tag")
                 cipher = aead.AESGCM(self._key)
                 cipher_text_and_tag = cipher_text + tag
                 try:
