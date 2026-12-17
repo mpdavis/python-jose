@@ -7,7 +7,7 @@ from jose import jwe
 from jose.constants import ALGORITHMS, ZIPS
 from jose.exceptions import JWEError, JWEParseError
 from jose.jwk import AESKey, RSAKey
-from jose.utils import base64url_decode
+from jose.utils import base64url_decode, base64url_encode
 
 backends = []
 try:
@@ -335,6 +335,33 @@ class TestDecrypt:
         key = OCT_256_BIT_KEY
         actual = jwe.decrypt(jwe_package, key)
         assert actual == b"Live long and prosper."
+
+    @pytest.mark.parametrize("enc", (ALGORITHMS.A128GCM, ALGORITHMS.A192GCM, ALGORITHMS.A256GCM))
+    def test_gcm_auth_tag_must_be_128_bits(self, enc):
+        key = {
+            ALGORITHMS.A128GCM: OCT_128_BIT_KEY,
+            ALGORITHMS.A192GCM: OCT_192_BIT_KEY,
+            ALGORITHMS.A256GCM: OCT_256_BIT_KEY,
+        }[enc]
+        encrypted = jwe.encrypt(b"Live long and prosper.", key, enc, ALGORITHMS.DIR)
+        header, encrypted_key, iv, cipher_text, auth_tag = encrypted.split(b".")
+
+        # GCM authenticates the ciphertext and the tag as one blob, so only the
+        # tag length keeps the two segments apart.
+        blob = base64url_decode(cipher_text) + base64url_decode(auth_tag)
+        for split in (0, len(blob) - 17, len(blob) - 15, len(blob)):
+            moved = b".".join(
+                [
+                    header,
+                    encrypted_key,
+                    iv,
+                    base64url_encode(blob[:split]),
+                    base64url_encode(blob[split:]),
+                ]
+            )
+            with pytest.raises(JWEError) as excinfo:
+                jwe.decrypt(moved, key)
+            assert "Invalid JWE Auth Tag" in str(excinfo.value)
 
     def test_invalid_jwe_is_parse_error(self):
         with pytest.raises(JWEParseError):
