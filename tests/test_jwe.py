@@ -127,7 +127,7 @@ class TestGetUnverifiedHeader:
             "."
             "AxY8DCtDaGlsbGljb3RoZQ."
             "KDlTtXchhZTGufMYmOYGS4HffxPSUrfmqCHXaI9wOGY."
-            "invalid"
+            "aW52YWxpZA"
         )
         actual_header = jwe.get_unverified_header(jwe_str)
         assert expected_header == actual_header
@@ -335,6 +335,31 @@ class TestDecrypt:
         key = OCT_256_BIT_KEY
         actual = jwe.decrypt(jwe_package, key)
         assert actual == b"Live long and prosper."
+
+    @pytest.mark.skipif(AESKey is None, reason="No AES backend")
+    @pytest.mark.parametrize(
+        "segment",
+        [
+            pytest.param(1, id="encrypted key"),
+            pytest.param(2, id="iv"),
+            pytest.param(3, id="ciphertext"),
+            pytest.param(4, id="auth tag"),
+        ],
+    )
+    def test_non_canonical_segment_is_parse_error(self, segment):
+        key = b"0" * 32
+        jwe_str = jwe.encrypt(b"Live long and prosper.", key, ALGORITHMS.A256GCM, ALGORITHMS.DIR).decode("utf-8")
+        assert jwe.decrypt(jwe_str, key) == b"Live long and prosper."
+
+        segments = jwe_str.split(".")
+        mutated = list(segments)
+        mutated[segment] += "!!!!"
+
+        # The four characters are outside the base64url alphabet, so the
+        # segment still decodes to the octets it replaces.
+        assert base64url_decode(mutated[segment].encode("utf-8")) == base64url_decode(segments[segment].encode("utf-8"))
+        with pytest.raises(JWEParseError):
+            jwe.decrypt(".".join(mutated), key)
 
     def test_invalid_jwe_is_parse_error(self):
         with pytest.raises(JWEParseError):

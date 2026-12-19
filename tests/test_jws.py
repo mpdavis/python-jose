@@ -7,6 +7,7 @@ from jose import jwk, jws
 from jose.backends import RSAKey
 from jose.constants import ALGORITHMS
 from jose.exceptions import JWSError
+from jose.utils import base64url_decode
 
 try:
     from jose.backends.cryptography_backend import CryptographyRSAKey
@@ -391,5 +392,26 @@ class TestLoad:
 
     def test_signature_padding(self):
         token = "eyJhbGciOiAiSFMyNTYiLCAidHlwIjogIkpXVCJ9.eyJoZWxsbyI6ICJ3b3JsZCJ9.aatvagLDLoaiJKxOKqpBXSEGy7SYSifZhjntgm9ctpyj8"
+        with pytest.raises(JWSError):
+            jws.verify(token, "secret", ["HS256"])
+
+    @pytest.mark.parametrize(
+        "signature",
+        [
+            pytest.param("jiMyrsmD8AoHWeQgmxZ5yq8z0lXS67_QGs52AzC8Ru9", id="trailing bits set (Ru9)"),
+            pytest.param("jiMyrsmD8AoHWeQgmxZ5yq8z0lXS67_QGs52AzC8Ru-", id="trailing bits set (Ru-)"),
+            pytest.param("jiMyrsmD8AoHWeQgmxZ5yq8z0lXS67_QGs52AzC8Ru8=", id="padded"),
+            pytest.param("jiMyrsmD8AoHWeQgmxZ5yq8z0lXS67_QGs52AzC8Ru8!!", id="outside the base64url alphabet"),
+            pytest.param("jiMyrsmD8AoHWeQgmxZ5yq8z0lXS67/QGs52AzC8Ru8", id="standard base64 alphabet"),
+        ],
+    )
+    def test_non_canonical_signature(self, signature):
+        # Every spelling here decodes to the signature of the token used in
+        # test_unicode_token, so accepting them gives that token more than one
+        # valid serialization.
+        assert base64url_decode(signature.encode("utf-8")) == base64url_decode(
+            b"jiMyrsmD8AoHWeQgmxZ5yq8z0lXS67_QGs52AzC8Ru8"
+        )
+        token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhIjoiYiJ9." + signature
         with pytest.raises(JWSError):
             jws.verify(token, "secret", ["HS256"])

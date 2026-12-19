@@ -1,4 +1,5 @@
 import base64
+import binascii
 import re
 import struct
 
@@ -86,6 +87,26 @@ def base64url_encode(input):
 
     """
     return base64.urlsafe_b64encode(input).replace(b"=", b"")
+
+
+def base64url_decode_canonical(input):
+    """Helper method to base64url_decode a segment of a JOSE object.
+
+    RFC 7515 section 2 encodes the segments as base64url with the trailing
+    padding removed, so every value has exactly one valid spelling. The
+    decoder used by base64url_decode() drops characters outside the
+    base64url alphabet and ignores the unused bits of the final character,
+    which makes many spellings decode to the same octets, so reject input
+    that does not encode back to itself.
+
+    Args:
+        input (bytes): A base64url_encoded string (bytes) to decode.
+
+    """
+    output = base64url_decode(input)
+    if base64url_encode(output) != input:
+        raise binascii.Error("Non-canonical base64url encoding")
+    return output
 
 
 def timedelta_total_seconds(delta):
