@@ -78,15 +78,14 @@ def decode(token, key, algorithms=None, options=None, audience=None, issuer=None
                 '{"keys": [{"kty":"oct","k":"YTEyMzQ"},{"kty":"oct","k":"YjM1Nzk"}]}'
             ) in which case the keys must be base64 url safe encoded (with optional padding).
         algorithms (str or list): Valid algorithms that should be used to verify the JWS.
-        audience (str): The intended audience of the token.  If the "aud" claim is
-            included in the claim set, then the audience must be included and must equal
-            the provided claim.
+        audience (str): The intended audience of the token.  If given, the "aud"
+            claim must be present in the claim set and must equal the provided
+            value.
         issuer (str or iterable): Acceptable value(s) for the issuer of the token.
             If the "iss" claim is included in the claim set, then the issuer must be
             given and the claim in the token must be among the acceptable values.
-        subject (str): The subject of the token.  If the "sub" claim is
-            included in the claim set, then the subject must be included and must equal
-            the provided claim.
+        subject (str): The subject of the token.  If given, the "sub" claim must
+            be present in the claim set and must equal the provided value.
         access_token (str): An access token string. If the "at_hash" claim is included in the
             claim set, then the access_token must be included, and it must match
             the "at_hash" claim.
@@ -352,8 +351,8 @@ def _validate_aud(claims, audience=None):
     """
 
     if "aud" not in claims:
-        # if audience:
-        #     raise JWTError('Audience claim expected, but not in claims')
+        if audience is not None:
+            raise JWTClaimsError("Audience claim expected, but not in claims")
         return
 
     audience_claims = claims["aud"]
@@ -405,6 +404,8 @@ def _validate_sub(claims, subject=None):
     """
 
     if "sub" not in claims:
+        if subject is not None:
+            raise JWTClaimsError("Subject claim expected, but not in claims")
         return
 
     if not isinstance(claims["sub"], str):

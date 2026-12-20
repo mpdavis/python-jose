@@ -357,7 +357,8 @@ class TestJWT:
         aud = "audience"
 
         token = jwt.encode(claims, key)
-        jwt.decode(token, key, audience=aud)
+        with pytest.raises(JWTError):
+            jwt.decode(token, key, audience=aud)
 
     def test_aud_not_string_or_list(self, key):
         aud = 1
@@ -444,6 +445,13 @@ class TestJWT:
         with pytest.raises(JWTError):
             jwt.decode(token, key, subject="another")
 
+    def test_sub_empty_claim(self, claims, key):
+        sub = "subject"
+
+        token = jwt.encode(claims, key)
+        with pytest.raises(JWTError):
+            jwt.decode(token, key, subject=sub)
+
     def test_jti_string(self, key):
         jti = "JWT ID"
 
@@ -522,12 +530,13 @@ class TestJWT:
         if callable(value):
             value = value()
         options = {"require_" + claim: True, "verify_" + claim: False}
+        audience = str(value) if claim == "aud" else None
 
         token = jwt.encode(claims, key)
         with pytest.raises(JWTError):
-            jwt.decode(token, key, options=options, audience=str(value))
+            jwt.decode(token, key, options=options, audience=audience)
 
         new_claims = dict(claims)
         new_claims[claim] = value
         token = jwt.encode(new_claims, key)
-        jwt.decode(token, key, options=options, audience=str(value))
+        jwt.decode(token, key, options=options, audience=audience)
