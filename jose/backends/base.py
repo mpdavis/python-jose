@@ -1,4 +1,13 @@
+import hashlib
+import json
+
 from ..utils import base64url_encode, ensure_binary
+
+_THUMBPRINT_MEMBERS = {
+    "RSA": ("e", "kty", "n"),
+    "EC": ("crv", "kty", "x", "y"),
+    "oct": ("k", "kty"),
+}
 
 
 class Key:
@@ -23,6 +32,24 @@ class Key:
 
     def to_dict(self):
         raise NotImplementedError()
+
+    def thumbprint(self, hash_alg="sha256"):
+        """
+        Compute the JWK Thumbprint of this key (RFC 7638).
+
+        Args:
+            hash_alg (str): Name of a hashlib hash algorithm. Defaults to "sha256".
+
+        Returns:
+            str: The base64url encoded thumbprint, without padding.
+        """
+        key_dict = self.to_dict()
+        members = _THUMBPRINT_MEMBERS.get(key_dict.get("kty"))
+        if members is None:
+            raise ValueError("Unsupported key type for thumbprint: %r" % key_dict.get("kty"))
+        canonical = json.dumps({m: key_dict[m] for m in members}, separators=(",", ":"), sort_keys=True)
+        digest = hashlib.new(hash_alg, canonical.encode("utf-8")).digest()
+        return base64url_encode(digest).decode("ascii")
 
     def encrypt(self, plain_text, aad=None):
         """
