@@ -127,6 +127,21 @@ def test_cryptograhy_raw_to_der():
     assert key._raw_to_der(RAW_SIGNATURE) == DER_SIGNATURE
 
 
+@pytest.mark.cryptography
+@pytest.mark.skipif(CryptographyECKey is None, reason="pyca/cryptography backend not available")
+def test_cryptography_verify_digest_too_long_for_curve():
+    msg = b"test"
+
+    # private_key is a P-256 key, so sign() refuses the SHA-512 digest ES512 names.
+    es512 = CryptographyECKey(private_key, ALGORITHMS.ES512)
+    signature = es512._der_to_raw(es512.prepared_key.sign(msg, CryptographyEc.ECDSA(hashes.SHA512())))
+    assert not es512.public_key().verify(msg, signature)
+
+    # The pairing the curve does satisfy still verifies.
+    es256 = CryptographyECKey(private_key, ALGORITHMS.ES256)
+    assert es256.public_key().verify(msg, es256.sign(msg))
+
+
 class TestECAlgorithm:
     def test_key_from_pem(self):
         assert not ECKey(private_key, ALGORITHMS.ES256).is_public()
