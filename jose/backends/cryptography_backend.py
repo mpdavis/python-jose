@@ -141,6 +141,8 @@ class CryptographyECKey(Key):
 
     def verify(self, msg, sig):
         try:
+            if self.hash_alg.digest_size * 8 > self.prepared_key.curve.key_size:
+                return False
             signature = self._raw_to_der(sig)
             self.prepared_key.verify(signature, msg, ec.ECDSA(self.hash_alg()))
             return True
