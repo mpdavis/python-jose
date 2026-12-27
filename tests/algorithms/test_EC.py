@@ -168,6 +168,11 @@ class TestECAlgorithm:
         with pytest.raises(JWKError):
             ECKey({"kty": "bla"}, ALGORITHMS.ES256)
 
+    @pytest.mark.parametrize("algorithm", sorted(ALGORITHMS.EC_KW))
+    def test_key_agreement_algorithm(self, algorithm):
+        with pytest.raises(JWKError):
+            ECKey(private_key, algorithm)
+
     def test_EC_jwk(self):
         key = {
             "kty": "EC",

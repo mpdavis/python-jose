@@ -36,7 +36,7 @@ class CryptographyECKey(Key):
     SHA512 = hashes.SHA512
 
     def __init__(self, key, algorithm, cryptography_backend=default_backend):
-        if algorithm not in ALGORITHMS.EC:
+        if algorithm not in ALGORITHMS.EC_DS:
             raise JWKError("hash_alg: %s is not a valid hash algorithm" % algorithm)
 
         self.hash_alg = {
