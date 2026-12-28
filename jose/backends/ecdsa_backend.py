@@ -34,7 +34,7 @@ class ECDSAECKey(Key):
     )
 
     def __init__(self, key, algorithm):
-        if algorithm not in ALGORITHMS.EC:
+        if algorithm not in ALGORITHMS.EC_DS:
             raise JWKError("hash_alg: %s is not a valid hash algorithm" % algorithm)
 
         self.hash_alg = {
