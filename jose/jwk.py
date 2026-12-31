@@ -29,6 +29,8 @@ except ImportError:
 
 
 def get_key(algorithm):
+    if not isinstance(algorithm, str):
+        return None
     if algorithm in ALGORITHMS.KEYS:
         return ALGORITHMS.KEYS[algorithm]
     elif algorithm in ALGORITHMS.HMAC:  # noqa: F811

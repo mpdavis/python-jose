@@ -96,16 +96,19 @@ def decrypt(jwe_str, key):
         # specified by the "alg" (algorithm) Header Parameter.
         alg = header["alg"]
         enc = header["enc"]
-        if alg not in ALGORITHMS.SUPPORTED:
+        if not isinstance(alg, str) or alg not in ALGORITHMS.SUPPORTED:
             raise JWEError("Algorithm %s not supported." % alg)
-        if enc not in ALGORITHMS.SUPPORTED:
+        if not isinstance(enc, str) or enc not in ALGORITHMS.SUPPORTED:
             raise JWEError("Algorithm %s not supported." % enc)
 
     except KeyError:
         raise JWEParseError("alg and enc headers are required!")
 
     # Verify that the JWE uses a key known to the recipient.
-    key = jwk.construct(key, alg)
+    try:
+        key = jwk.construct(key, alg)
+    except Exception as e:
+        raise JWEError(e)
 
     # When Direct Key Agreement or Key Agreement with Key Wrapping are
     # employed, use the key agreement algorithm to compute the value

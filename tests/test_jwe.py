@@ -550,3 +550,37 @@ class TestEncrypt:
         with pytest.raises(JWEError) as excinfo:
             actual = jwe.decrypt(encrypted, PRIVATE_KEY_PEM)
         assert "Decompressed JWE string exceeds" in str(excinfo.value)
+
+
+class TestMalformedAlgEncAndKey:
+    @pytest.mark.parametrize(
+        "header_json",
+        [b'{"alg":["dir"],"enc":"A128GCM"}', b'{"alg":"dir","enc":["A128GCM"]}'],
+    )
+    def test_malformed_alg_or_enc_raises_jwe_error(self, header_json):
+        import base64 as _base64
+
+        def b64(data):
+            return _base64.urlsafe_b64encode(data).rstrip(b"=").decode("utf-8")
+
+        token = ".".join([b64(header_json), "", b64(b"123456789012"), b64(b"ct"), b64(b"tag1234567890123")])
+        with pytest.raises(JWEError):
+            jwe.decrypt(token, "asecret128bitkey")
+
+    def test_malformed_key_raises_jwe_error(self):
+        import base64 as _base64
+
+        def b64(data):
+            return _base64.urlsafe_b64encode(data).rstrip(b"=").decode("utf-8")
+
+        token = ".".join(
+            [
+                b64(b'{"alg":"dir","enc":"A128GCM"}'),
+                "",
+                b64(b"123456789012"),
+                b64(b"ct"),
+                b64(b"tag1234567890123"),
+            ]
+        )
+        with pytest.raises(JWEError):
+            jwe.decrypt(token, {"kty": "oct"})

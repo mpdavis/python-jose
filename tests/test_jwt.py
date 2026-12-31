@@ -531,3 +531,33 @@ class TestJWT:
         new_claims[claim] = value
         token = jwt.encode(new_claims, key)
         jwt.decode(token, key, options=options, audience=str(value))
+
+
+def _hs256_token(header_json, payload_json, key=b"secret"):
+    import hashlib
+    import hmac
+
+    def b64(data):
+        return base64.urlsafe_b64encode(data.encode("utf-8")).rstrip(b"=").decode("utf-8")
+
+    signing_input = b64(header_json) + "." + b64(payload_json)
+    signature = hmac.new(key, signing_input.encode("utf-8"), hashlib.sha256).digest()
+    return signing_input + "." + base64.urlsafe_b64encode(signature).rstrip(b"=").decode("utf-8")
+
+
+class TestMalformedAlgAndKey:
+    @pytest.mark.parametrize("header_json", ['{"alg":["HS256"]}', '{"alg":{"x":1}}', '{"alg":"HS999"}'])
+    def test_malformed_alg_raises_jwt_error(self, header_json):
+        token = _hs256_token(header_json, '{"sub":"alice"}')
+        with pytest.raises(JWTError):
+            jwt.decode(token, "secret")
+
+    @pytest.mark.parametrize("key", [{"kty": "oct"}, 12345])
+    def test_malformed_key_raises_jwt_error(self, key):
+        token = _hs256_token('{"alg":"HS256"}', '{"sub":"alice"}')
+        with pytest.raises(JWTError):
+            jwt.decode(token, key, algorithms=["HS256"])
+
+    def test_malformed_key_in_set_falls_through_to_good_key(self):
+        token = _hs256_token('{"alg":"HS256"}', '{"sub":"alice"}')
+        assert jwt.decode(token, {"keys": [{"kty": "oct"}, "secret"]}, algorithms=["HS256"]) == {"sub": "alice"}
