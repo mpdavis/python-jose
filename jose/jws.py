@@ -208,9 +208,9 @@ def _load(jwt):
 
 def _sig_matches_keys(keys, signing_input, signature, alg):
     for key in keys:
-        if not isinstance(key, Key):
-            key = jwk.construct(key, alg)
         try:
+            if not isinstance(key, Key):
+                key = jwk.construct(key, alg)
             if key.verify(signing_input, signature):
                 return True
         except Exception:
@@ -254,6 +254,8 @@ def _verify_signature(signing_input, header, signature, key="", algorithms=None)
     alg = header.get("alg")
     if not alg:
         raise JWSError("No algorithm was specified in the JWS header.")
+    if not isinstance(alg, str):
+        raise JWSError("Invalid or unsupported algorithm: %s" % alg)
 
     if algorithms is not None and alg not in algorithms:
         raise JWSError("The specified alg value is not allowed")
