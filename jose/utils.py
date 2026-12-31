@@ -88,6 +88,25 @@ def base64url_encode(input):
     return base64.urlsafe_b64encode(input).replace(b"=", b"")
 
 
+def _object_pairs_no_duplicates(pairs):
+    """Build a dict from JSON object pairs, rejecting duplicate keys.
+
+    ``json.loads`` silently keeps the last value when a key repeats, so a
+    header or claims object such as ``{"alg": "none", "alg": "HS256"}``
+    is accepted with only the second value visible. Other parsers may
+    keep the first value instead, which is exactly the kind of
+    disagreement that should not survive token parsing. Raising
+    ``ValueError`` lets the existing callers wrap it in their usual
+    JOSE error types.
+    """
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("Duplicate key in JSON object: %r" % (key,))
+        obj[key] = value
+    return obj
+
+
 def timedelta_total_seconds(delta):
     """Helper method to determine the total number of seconds
     from a timedelta.

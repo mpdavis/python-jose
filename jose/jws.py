@@ -10,7 +10,7 @@ from jose import jwk
 from jose.backends.base import Key
 from jose.constants import ALGORITHMS
 from jose.exceptions import JWSError, JWSSignatureError
-from jose.utils import base64url_decode, base64url_encode
+from jose.utils import _object_pairs_no_duplicates, base64url_decode, base64url_encode
 
 
 def sign(payload, key, headers=None, algorithm=ALGORITHMS.HS256):
@@ -186,7 +186,7 @@ def _load(jwt):
         raise JWSError("Invalid header padding")
 
     try:
-        header = json.loads(header_data.decode("utf-8"))
+        header = json.loads(header_data.decode("utf-8"), object_pairs_hook=_object_pairs_no_duplicates)
     except ValueError as e:
         raise JWSError("Invalid header string: %s" % e)
 
