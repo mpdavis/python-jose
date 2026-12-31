@@ -8,7 +8,7 @@ from . import jwk
 from .backends import get_random_bytes
 from .constants import ALGORITHMS, JWE_SIZE_LIMIT, ZIPS
 from .exceptions import JWEError, JWEParseError
-from .utils import base64url_decode, base64url_encode, ensure_binary
+from .utils import _object_pairs_no_duplicates, base64url_decode, base64url_encode, ensure_binary
 
 
 def encrypt(plaintext, key, encryption=ALGORITHMS.A256GCM, algorithm=ALGORITHMS.DIR, zip=None, cty=None, kid=None):
@@ -304,7 +304,7 @@ def _jwe_compact_deserialize(jwe_bytes):
     # values that together comprise the JOSE Header.
 
     try:
-        header = json.loads(header_data)
+        header = json.loads(header_data, object_pairs_hook=_object_pairs_no_duplicates)
     except ValueError as e:
         raise JWEParseError(f"Invalid header string: {e}")
 

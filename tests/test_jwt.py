@@ -531,3 +531,34 @@ class TestJWT:
         new_claims[claim] = value
         token = jwt.encode(new_claims, key)
         jwt.decode(token, key, options=options, audience=str(value))
+
+
+def _hs256_token(header_json, payload_json, key=b"secret"):
+    import hashlib
+    import hmac
+
+    def b64(data):
+        return base64.urlsafe_b64encode(data.encode("utf-8")).rstrip(b"=").decode("utf-8")
+
+    signing_input = b64(header_json) + "." + b64(payload_json)
+    signature = hmac.new(key, signing_input.encode("utf-8"), hashlib.sha256).digest()
+    return signing_input + "." + base64.urlsafe_b64encode(signature).rstrip(b"=").decode("utf-8")
+
+
+class TestDuplicateJSONKeys:
+    def test_duplicate_header_key_rejected(self):
+        token = _hs256_token('{"alg":"none","alg":"HS256","typ":"JWT"}', '{"sub":"alice"}')
+        with pytest.raises(JWTError):
+            jwt.decode(token, "secret", algorithms=["HS256"])
+
+    def test_duplicate_claim_key_rejected(self):
+        token = _hs256_token('{"alg":"HS256","typ":"JWT"}', '{"sub":"alice","sub":"admin"}')
+        with pytest.raises(JWTError):
+            jwt.decode(token, "secret", algorithms=["HS256"])
+        with pytest.raises(JWTError):
+            jwt.get_unverified_claims(token)
+
+    def test_nested_duplicate_key_rejected(self):
+        token = _hs256_token('{"alg":"HS256"}', '{"a":{"x":1,"x":2}}')
+        with pytest.raises(JWTError):
+            jwt.decode(token, "secret", algorithms=["HS256"])

@@ -550,3 +550,23 @@ class TestEncrypt:
         with pytest.raises(JWEError) as excinfo:
             actual = jwe.decrypt(encrypted, PRIVATE_KEY_PEM)
         assert "Decompressed JWE string exceeds" in str(excinfo.value)
+
+
+class TestDuplicateHeaderKeys:
+    def test_duplicate_header_key_rejected(self):
+        import base64 as _base64
+
+        def b64(data):
+            return _base64.urlsafe_b64encode(data).rstrip(b"=").decode("utf-8")
+
+        token = ".".join(
+            [
+                b64(b'{"alg":"dir","alg":"RSA-OAEP","enc":"A128GCM"}'),
+                "",
+                b64(b"123456789012"),
+                b64(b"ct"),
+                b64(b"tag1234567890123"),
+            ]
+        )
+        with pytest.raises(JWEParseError):
+            jwe.get_unverified_header(token)
