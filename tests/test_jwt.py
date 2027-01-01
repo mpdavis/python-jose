@@ -163,6 +163,19 @@ class TestJWT:
 
         assert encoded in expected
 
+    def test_encode_does_not_mutate_claims(self, key):
+        from datetime import datetime, timezone
+
+        claims = {"sub": "alice", "exp": datetime(2030, 1, 1, tzinfo=timezone.utc)}
+        token = jwt.encode(claims, key, algorithm="HS256", access_token="access-token")
+
+        assert claims == {
+            "sub": "alice",
+            "exp": datetime(2030, 1, 1, tzinfo=timezone.utc),
+        }
+        payload = jwt.decode(token, key, access_token="access-token")
+        assert "at_hash" in payload
+
     def test_decode(self, claims, key):
         token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" ".eyJhIjoiYiJ9" ".jiMyrsmD8AoHWeQgmxZ5yq8z0lXS67_QGs52AzC8Ru8"
 
