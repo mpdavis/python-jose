@@ -52,6 +52,8 @@ def encode(claims, key, algorithm=ALGORITHMS.HS256, headers=None, access_token=N
 
     """
 
+    claims = dict(claims)
+
     for time_claim in ["exp", "iat", "nbf"]:
         # Convert datetime to a intDate value in known time-format claims
         if isinstance(claims.get(time_claim), datetime):
