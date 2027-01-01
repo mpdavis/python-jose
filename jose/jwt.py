@@ -381,6 +381,9 @@ def _validate_iss(claims, issuer=None):
                                   signed the token.
     """
 
+    if "iss" in claims and not isinstance(claims["iss"], str):
+        raise JWTClaimsError("Issuer must be a string.")
+
     if issuer is not None:
         if isinstance(issuer, str):
             issuer = (issuer,)

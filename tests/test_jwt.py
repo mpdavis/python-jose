@@ -410,6 +410,19 @@ class TestJWT:
         with pytest.raises(JWTError):
             jwt.decode(token, key, issuer="another")
 
+    @pytest.mark.parametrize("iss", [123, ["issuer"], {"issuer": "issuer"}])
+    def test_iss_non_string(self, key, iss):
+        token = jwt.encode({"iss": iss}, key, algorithm="HS256")
+
+        with pytest.raises(JWTError, match="Issuer must be a string"):
+            jwt.decode(token, key)
+
+    def test_iss_non_string_with_non_string_issuer(self, key):
+        token = jwt.encode({"iss": 123}, key, algorithm="HS256")
+
+        with pytest.raises(JWTError, match="Issuer must be a string"):
+            jwt.decode(token, key, issuer=(123,))
+
     def test_sub_string(self, key):
         sub = "subject"
 
