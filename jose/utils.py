@@ -95,7 +95,7 @@ def timedelta_total_seconds(delta):
     Args:
         delta (timedelta): A timedelta to convert to seconds.
     """
-    return delta.days * 24 * 60 * 60 + delta.seconds
+    return delta.total_seconds()
 
 
 def ensure_binary(s):
